@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Chrome Wall Manager</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #111;
+      color: #eee;
+      padding: 20px;
+    }
+    input, select, button {
+      margin: 5px;
+      padding: 8px;
+    }
+    .win {
+      border: 1px solid #444;
+      margin-top: 10px;
+      padding: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Dashboard Wall Controller</h2>
+
+<input id="url" placeholder="Dashboard URL" size="60">
+
+<select id="snap">
+    <option value="left_half">Left Half</option>
+    <option value="right_half">Right Half</option>
+    <option value="quadrant_tl">Top Left</option>
+    <option value="quadrant_tr">Top Right</option>
+    <option value="quadrant_bl">Bottom Left</option>
+    <option value="quadrant_br">Bottom Right</option>
+  </select>
+  
+
+<button onclick="create()">Create Window</button>
+
+<hr>
+<div id="list"></div>
+
+<script>
+const snapSelect = document.getElementById("snap");
+const list = document.getElementById("list");
+
+/* =========================
+   Window list
+========================= */
+async function refresh() {
+  const res = await fetch("/windows");
+  const data = await res.json();
+  list.innerHTML = "";
+
+  data.forEach(w => {
+    list.innerHTML += `
+      <div class="win">
+        <b>ID:</b> ${w.id}<br>
+        <b>URL:</b> ${w.url}<br>
+        <b>Pos:</b> (${w.x}, ${w.y})<br>
+        <b>Size:</b> ${w.w} x ${w.h}<br>
+        <button onclick="remove('${w.id}')">Close</button>
+      </div>
+    `;
+  });
+}
+
+/* =========================
+   Create window
+========================= */
+async function create() {
+  await fetch("/window", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      url: url.value,
+      snap: document.getElementById("snap").value
+    })
+  });
+  refresh();
+}
+
+
+/* =========================
+   Remove window
+========================= */
+async function remove(id) {
+  await fetch("/window/" + id, { method: "DELETE" });
+  refresh();
+}
+
+refresh();
+</script>
+
+</body>
+</html>

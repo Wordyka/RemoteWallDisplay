@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Visual Preset Editor</title>
+  <style>
+    body {
+      background: #111;
+      color: #eee;
+      font-family: Arial;
+    }
+    canvas {
+      border: 1px solid #555;
+      background: #000;
+      cursor: crosshair;
+    }
+    input, button {
+      margin: 5px;
+      padding: 6px;
+    }
+  </style>
+</head>
+<body>
+
+<h2>Visual Preset Editor (1920x1080)</h2>
+
+<input id="name" placeholder="preset_name">
+<button onclick="save()">Save Preset</button>
+
+<br><br>
+<canvas id="screen" width="960" height="540"></canvas>
+
+<script>
+const SCALE = 0.5; // 1920 → 960
+const canvas = document.getElementById("screen");
+const ctx = canvas.getContext("2d");
+
+let rect = { x: 100, y: 100, w: 300, h: 200 };
+let dragging = false;
+let offsetX, offsetY;
+
+function draw() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle = "lime";
+  ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
+}
+
+canvas.onmousedown = e => {
+  if (
+    e.offsetX > rect.x &&
+    e.offsetX < rect.x + rect.w &&
+    e.offsetY > rect.y &&
+    e.offsetY < rect.y + rect.h
+  ) {
+    dragging = true;
+    offsetX = e.offsetX - rect.x;
+    offsetY = e.offsetY - rect.y;
+  }
+};
+
+canvas.onmousemove = e => {
+  if (dragging) {
+    rect.x = e.offsetX - offsetX;
+    rect.y = e.offsetY - offsetY;
+    draw();
+  }
+};
+
+canvas.onmouseup = () => dragging = false;
+canvas.onmouseleave = () => dragging = false;
+
+draw();
+
+async function save() {
+  const name = document.getElementById("name").value;
+  if (!name) return alert("Preset name required");
+
+  const payload = {
+    name,
+    x: Math.round(rect.x / SCALE),
+    y: Math.round(rect.y / SCALE),
+    w: Math.round(rect.w / SCALE),
+    h: Math.round(rect.h / SCALE)
+  };
+
+  await fetch("/preset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  });
+
+  alert("Preset saved");
+}
+</script>
+</body>
+</html>
